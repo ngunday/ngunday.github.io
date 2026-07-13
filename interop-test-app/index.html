@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charSet="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Cloud Interop Test App</title><style>
+          :root {
+            font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+          }
+
+          body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: #f6f8fb;
+            color: #111827;
+          }
+
+          h1 {
+            margin: 0;
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            letter-spacing: -0.02em;
+            text-align: center;
+          }
+
+          .container {
+            width: min(900px, 92vw);
+            display: grid;
+            gap: 1rem;
+          }
+
+          .status {
+            margin: 0;
+            font-size: 0.95rem;
+            color: #374151;
+            text-align: center;
+          }
+
+          .capability {
+            margin: 0;
+            font-size: 1rem;
+            color: #111827;
+            text-align: center;
+          }
+
+          pre {
+            margin: 0;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            padding: 1rem;
+            min-height: 160px;
+            overflow: auto;
+            background: #ffffff;
+            color: #111827;
+            font-size: 0.9rem;
+            line-height: 1.35;
+            white-space: pre-wrap;
+          }
+        </style></head><body><main class="container"><h1>Cloud Interop Test App</h1><p class="capability">I can handle ViewChart and StartTrade intents.</p><p id="interop-status" class="status">Waiting to register OpenFin intent handlers...</p><pre id="intent-info">No intent received yet.</pre></main><script>
+    (async () => {
+      const statusEl = document.getElementById("interop-status");
+      const intentEl = document.getElementById("intent-info");
+      let receivedCount = 0;
+      const intentNames = ["ViewChart","StartTrade"];
+      const setStatus = (message) => {
+        if (statusEl) statusEl.textContent = message;
+      };
+
+      if (!globalThis.fin || !fin.me || !fin.me.interop) {
+        setStatus("OpenFin interop unavailable (run inside OpenFin runtime).");
+        return;
+      }
+
+      const appendIntent = (intent) => {
+        receivedCount += 1;
+        if (!intentEl) return;
+        const now = new Date().toLocaleTimeString();
+        const line =
+          '[' + now + '] Intent "' + intent.name + '" was called (#' + receivedCount + ')\n' +
+          JSON.stringify(intent, null, 2);
+        if (intentEl.textContent === 'No intent received yet.') {
+          intentEl.textContent = line;
+        } else {
+          intentEl.textContent += '\n\n' + line;
+        }
+      };
+
+      try {
+        for (const intentName of intentNames) {
+          await fin.me.interop.registerIntentHandler(appendIntent, intentName);
+        }
+        setStatus("Registered intent handlers for " + intentNames.join(" and ") + ".");
+      } catch (error) {
+        setStatus("Failed to register intent handler.");
+        if (intentEl) {
+          intentEl.textContent = String(error);
+        }
+      }
+    })();
+  </script></body></html>
