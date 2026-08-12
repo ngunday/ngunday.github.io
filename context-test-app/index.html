@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charSet="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Cloud Context Test App</title><style>
+          :root {
+            font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+          }
+
+          body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: #f6f8fb;
+            color: #111827;
+          }
+
+          h1 {
+            margin: 0;
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            letter-spacing: -0.02em;
+            text-align: center;
+          }
+
+          .container {
+            width: min(900px, 92vw);
+            display: grid;
+            gap: 1rem;
+          }
+
+          .status {
+            margin: 0;
+            font-size: 0.95rem;
+            color: #374151;
+            text-align: center;
+          }
+
+          .capability {
+            margin: 0;
+            font-size: 1rem;
+            color: #111827;
+            text-align: center;
+          }
+
+          pre {
+            margin: 0;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            padding: 1rem;
+            min-height: 160px;
+            overflow: auto;
+            background: #ffffff;
+            color: #111827;
+            font-size: 0.9rem;
+            line-height: 1.35;
+            white-space: pre-wrap;
+          }
+        </style></head><body><main class="container"><h1>Cloud Context Test App</h1><p class="capability">I handle contexts as soon as I start.</p><p id="interop-status" class="status">Waiting to register OpenFin context handler...</p><pre id="context-info">No context received yet.</pre></main><script>
+    (async () => {
+      const statusEl = document.getElementById("interop-status");
+      const contextEl = document.getElementById("context-info");
+      let receivedCount = 0;
+      const setStatus = (message) => {
+        if (statusEl) statusEl.textContent = message;
+      };
+
+      if (!globalThis.fin || !fin.me || !fin.me.interop) {
+        setStatus("OpenFin interop unavailable (run inside OpenFin runtime).");
+        return;
+      }
+
+      const appendContext = (context) => {
+        receivedCount += 1;
+        if (!contextEl) return;
+        const now = new Date().toLocaleTimeString();
+        const typeLabel = context && context.type ? context.type : "(unknown type)";
+        const line =
+          '[' + now + '] Context "' + typeLabel + '" received (#' + receivedCount + ')\n' +
+          JSON.stringify(context, null, 2);
+        if (contextEl.textContent === 'No context received yet.') {
+          contextEl.textContent = line;
+        } else {
+          contextEl.textContent += '\n\n' + line;
+        }
+      };
+
+      try {
+        // Register immediately so open-with-context / channel broadcasts are not missed.
+        await fin.me.interop.addContextHandler(appendContext);
+        setStatus("Registered context handler. Waiting for contexts...");
+      } catch (error) {
+        setStatus("Failed to register context handler.");
+        if (contextEl) {
+          contextEl.textContent = String(error);
+        }
+      }
+    })();
+  </script></body></html>
